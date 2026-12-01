@@ -1,0 +1,557 @@
+\documentclass[10pt,letterpaper]{article}
+
+% --- Core Encoding & Typography ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{libertine}
+\usepackage[scaled=0.84]{inconsolata}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools}
+
+% --- Layout, Margins & Running Headers ---
+\usepackage[letterpaper,top=0.82in,bottom=0.82in,left=0.80in,right=0.80in,headheight=20pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{parskip}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+% --- Tables, Graphics & Diagrams ---
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[table,dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage[most]{tcolorbox}
+
+% --- Citations & Hyperlinks ---
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=SkyAccent,citecolor=TealAccent,urlcolor=SkyAccent,
+  pdftitle={Whole-Genome GRCh38 Polygenic Risk Assessment Across 813 UK Biobank Sparse Models: Methodology and Audit},
+  pdfauthor={Polygenic Risk Atlas Pipeline (Manuel A. Rivas WGS Analysis)}
+]{hyperref}
+
+% --- Editorial Palette Matching Interactive Web Atlas ---
+\definecolor{SlateDark}{HTML}{0B1324}
+\definecolor{SlateMid}{HTML}{334155}
+\definecolor{SlateMuted}{HTML}{64748B}
+\definecolor{SlateBg}{HTML}{F8FAFC}
+\definecolor{SlateBorder}{HTML}{CBD5E1}
+\definecolor{TealAccent}{HTML}{0D9488}
+\definecolor{TealSoft}{HTML}{F0FDFA}
+\definecolor{SkyAccent}{HTML}{0369A1}
+\definecolor{OrangeAccent}{HTML}{EA580C}
+\definecolor{AmberBg}{HTML}{FFFBEB}
+\definecolor{AmberBorder}{HTML}{D97706}
+
+% --- Section Typography ---
+\titleformat{\section}
+  {\sffamily\large\bfseries\color{SlateDark}}
+  {\color{TealAccent}\thesection.}{0.55em}{}
+  [\vspace{-0.45em}{\color{SlateBorder}\rule{\textwidth}{0.6pt}}]
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+
+\titleformat{\subsection}
+  {\sffamily\normalsize\bfseries\color{SlateDark}}
+  {\color{SkyAccent}\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+
+% --- Captions ---
+\captionsetup{
+  font={small,sf},
+  labelfont={bf,color=SlateDark},
+  textfont={color=SlateMid},
+  margin=4pt,
+  skip=6pt
+}
+
+% --- Running Header / Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{SlateMuted}Whole-Genome GRCh38 Polygenic Risk Atlas (813 UK Biobank Models)}
+\fancyhead[R]{\sffamily\footnotesize\color{SlateMuted}Methodology \& Quality Audit}
+\fancyfoot[L]{\sffamily\footnotesize\color{SlateMuted}Subject \texttt{112525-WGS-C3368321 (NU-URUH-0906)} \textbar\ Reference: Tanigawa et al.\ (2022)}
+\fancyfoot[R]{\sffamily\footnotesize\bfseries\color{SlateDark}Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{SlateBorder}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{SlateBorder}\leaders\hrule height \footrulewidth\hfill}}
+
+% --- Custom Callout Boxes ---
+\newtcolorbox{abstractbox}{
+  enhanced,
+  colback=SlateBg,
+  colframe=SlateBorder,
+  borderline west={3pt}{0pt}{TealAccent},
+  arc=3pt,
+  boxrule=0.5pt,
+  left=10pt,right=10pt,top=8pt,bottom=8pt
+}
+
+\newtcolorbox{cautionbox}[1]{
+  enhanced,
+  colback=AmberBg,
+  colframe=AmberBorder,
+  coltitle=SlateDark,
+  fonttitle=\sffamily\bfseries\small,
+  title={#1},
+  arc=3pt,
+  boxrule=0.6pt,
+  left=9pt,right=9pt,top=6pt,bottom=6pt
+}
+
+% --- Convenience Macros ---
+\newcommand{\znormtwo}{Z_{\mathrm{norm2}}}
+\newcommand{\znormone}{Z_{\mathrm{norm1}}}
+\newcommand{\zamr}{Z_{\mathrm{AMR}}}
+\newcommand{\zeur}{Z_{\mathrm{EUR}}}
+\newcommand{\zloc}{Z_{\mathrm{150\text{-}NN}}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+\thispagestyle{empty}
+
+% =========================================================================
+% EDITORIAL TITLE BANNER
+% =========================================================================
+\begin{tcolorbox}[
+  enhanced,
+  colback=SlateDark,
+  colframe=SlateDark,
+  arc=4pt,
+  left=13pt,right=13pt,top=10pt,bottom=10pt,
+  boxrule=0pt
+]
+  {\sffamily\scriptsize\bfseries\color{TealAccent!60!white}TECHNICAL METHODOLOGY MONOGRAPH \quad\textbullet\quad TANIGAWA ET AL.\ (2022) 813-TRAIT SPARSE PRS CATALOG}\\[4pt]
+  {\sffamily\LARGE\bfseries\color{white}Whole-Genome GRCh38 Polygenic Risk Assessment Across 813 UK Biobank Sparse Models}\\[3pt]
+  {\sffamily\small\color{SlateBorder}Coordinate Liftover, Strand-Verified Harmonization, Continuous Ancestry-PC Normalization, and Clinical Prioritization}\\[7pt]
+  {\sffamily\footnotesize\color{white!85!SlateBorder}
+    \textbf{Subject Genome:} Manuel A.\ Rivas \textbar\ \texttt{112525-WGS-C3368321 (NU-URUH-0906)} \textbar\ Nucleus Genomics 30$\times$ WGS (Illumina DRAGEN 4.0.3, GRCh38)\\
+    \textbf{Interactive Web Atlas:} \href{https://marivascruz.github.io/polygenic-risk-atlas/}{\color{TealAccent!50!white}\underline{https://marivascruz.github.io/polygenic-risk-atlas/}} \quad\textbar\quad
+    \textbf{Reference Catalog:} PGS Publications \texttt{PGP000244} \& \texttt{PGP000128}
+  }
+\end{tcolorbox}
+
+\vspace{2pt}
+
+\begin{abstractbox}
+\small
+\textbf{\sffamily Abstract.}
+Applying population-scale polygenic risk score (PRS) catalogs to an individual 30$\times$ whole-genome sequencing (WGS) callset requires resolving four coupled engineering and statistical pitfalls: (i) genomic coordinate assembly mismatches and negative-strand structural inversions between GRCh37-trained weights and GRCh38-aligned WGS variants; (ii) missing-versus-reference dosage coding in variant-only VCFs; (iii) ancestry-driven mean and variance shifts when applying UK Biobank White British weights to an admixed individual; and (iv) separating models with genuine individual-level predictive utility from statistically significant yet low-power or HLA-dominated endpoints.
+Here we document the end-to-end computational methodology used to evaluate Manuel A.\ Rivas's GRCh38 30$\times$ WGS VCF (5,082,648 records; 99.67\% \code{PASS}; verified XY male) across all 813 significant sparse BASIL/\code{snpnet} models reported by Tanigawa et al.\ (2022) \citep{tanigawa2022significant}.
+Using a four-tier harmonization cascade combining UCSC \code{hg19ToHg38} liftover, Ensembl PGS Catalog coordinates, indel normalization, and allele verification against 1000 Genomes GRCh38 founders \citep{byrskabishop2022high}, we match 275,964 of 277,293 unique SNP/indel loci (99.52\%), rescue 249 negative-strand genomic inversions (including \textit{MSMB} \code{rs10993994}), and achieve a 99.97\% genotype call rate in the target WGS genome.
+Principal component projection on 104,325 LD-pruned autosomal SNPs localizes the subject unambiguously within the Admixed American (\code{AMR}) superpopulation (Random Forest $p(\mathrm{AMR}) = 1.000$; 25/25 nearest founders MXL/CLM; estimated $\approx$49\% EUR, $\approx$38--40\% Indigenous American, $\approx$11\% AFR).
+Continuous heteroskedastic PC1--10 mean-and-variance normalization ($\znormtwo$) eliminates population stratification while maintaining near-identity calibration against empirical 1000G AMR ($r = 0.9982$) and local 150-nearest-neighbor ($r = 0.9948$) references across 811 scorable models (mean $-0.023$, SD $1.08$).
+Finally, we formalize a five-tier assessability gate (226 Tier~1 High, 230 Tier~2 Moderate, 330 Tier~3 Exploratory, 23 Tier~4 HLA/CNV-limited, and 4 XY Sex-Specific Heritable Liability models), a gated composite relevance score, AMR-attenuated effect translation, and per-variant driver attribution.
+\end{abstractbox}
+
+% =========================================================================
+% SECTION 1: PIPELINE ARCHITECTURE
+% =========================================================================
+\section{Overview and End-to-End Pipeline Architecture}
+
+The analytical objective is to translate all 813 statistically significant sparse polygenic models from Tanigawa et al.\ (2022) \citep{tanigawa2022significant} into calibrated, ancestry-adjusted, and clinically prioritized predictions for a single GRCh38 30$\times$ whole-genome sequence while preserving full variant-level provenance. Figure~\ref{fig:pipeline} illustrates the six-stage computational workflow implemented across reproducible scripts (\code{step1\_prepare\_targets.py} through \code{step5\_rank\_and\_export.py}) using \code{PLINK~2.0} \citep{chang2015second}, \code{BCFtools} \citep{danecek2021twelve}, and Python scientific libraries.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=5mm and 6mm,
+  box/.style={
+    rectangle, rounded corners=3.5pt, draw=SlateDark!80, line width=0.65pt,
+    fill=SlateBg, align=center, font=\sffamily\scriptsize,
+    minimum width=3.15cm, minimum height=1.18cm, inner sep=3.5pt
+  },
+  accentbox/.style={
+    box, draw=TealAccent, fill=TealSoft, line width=0.8pt
+  },
+  inputbox/.style={
+    box, draw=SkyAccent, fill=SkyAccent!7, line width=0.75pt
+  },
+  arr/.style={-{Stealth[length=2.3mm,width=1.6mm]}, line width=0.8pt, draw=SlateMid}
+]
+  % Row 1: Inputs -> Liftover -> Dosage Extraction
+  \node[inputbox] (in) {\textbf{1. Inputs \& QC Audit}\\30$\times$ WGS GRCh38 VCF\\(5.08M sites, 99.67\% PASS)\\813 PGS Catalog Models\\2,582 1000G GRCh38 Founders};
+  \node[box, right=of in] (lift) {\textbf{2. Liftover \& Harmonization}\\UCSC \code{hg19ToHg38} + Ensembl\\4-tier allele/indel cascade\\275,964 / 277,293 (99.52\%)\\249 ($-$) inversions rescued};
+  \node[box, right=of lift] (geno) {\textbf{3. Reference-Coded Extraction}\\\code{bcftools} indexed lookup\\Absent PASS $\rightarrow$ hom \code{REF} ($g=2$)\\94 non-PASS sites masked\\99.97\% call rate; non-PAR X $0/2$};
+
+  % Row 2: PCA -> Normalization -> Tiering & Ranking
+  \node[accentbox, below=6.5mm of geno] (pca) {\textbf{4. 1000G PCA \& $\znormtwo$}\\104,325 LD-pruned SNPs\\AMR ($p=1.00$; 14 MXL, 11 CLM)\\PC1--10 mean + variance reg.\\$r(\znormtwo,\zamr)=0.9982$};
+  \node[accentbox, left=of pca] (tier) {\textbf{5. Assessability \& Ranking}\\5-tier coverage/power gate\\226 High / 230 Mod / 330 Expl.\\23 HLA-limited / 4 XY-only\\Composite score + 37 clusters};
+  \node[inputbox, left=of tier] (out) {\textbf{6. Attribution \& Web Atlas}\\Per-variant $\Delta Z_{i,j}$ drivers\\AMR $0.82\times$ log-OR scaling\\Interactive React/TS Atlas\\+ 1080p Manim Explainer};
+
+  \draw[arr] (in) -- (lift);
+  \draw[arr] (lift) -- (geno);
+  \draw[arr] (geno) -- (pca);
+  \draw[arr] (pca) -- (tier);
+  \draw[arr] (tier) -- (out);
+\end{tikzpicture}%
+}
+\caption{\textbf{End-to-end GRCh38 polygenic scoring, ancestry calibration, and clinical prioritization workflow.} Each stage enforces explicit coordinate, strand, genotype-missingness, ancestry-distribution, and model-coverage safeguards before surfacing trait predictions.}
+\label{fig:pipeline}
+\end{figure}
+
+% =========================================================================
+% SECTION 2: INPUT WGS AUDIT & MODEL CATALOG
+% =========================================================================
+\section{Input Whole-Genome Audit and Tanigawa et al.\ (2022) Model Catalog}
+
+\subsection{Whole-Genome Sequencing Quality and Biological Sex Verification}
+The target callset (\code{112525-WGS-C3368321}, sample identifier \code{NU-URUH-0906}) is a single-sample 30$\times$ whole-genome sequencing VCF generated by Nucleus Genomics using Illumina DRAGEN~4.0.3 aligned to human reference assembly GRCh38/\code{hg38} (419~MB BGZF-compressed with tabix index).
+Direct auditing of the VCF confirms 5,082,648 total variant records, of which 5,066,075 pass all DRAGEN variant quality filters (\code{FILTER == PASS}; 99.67\% pass rate).
+Biological sex was independently verified directly from sex-chromosome genotypes rather than assumed from metadata: outside the GRCh38 pseudoautosomal boundaries (\code{PAR1}: \code{chrX:10,001--2,781,479}; \code{PAR2}: \code{chrX:155,701,383--156,030,895}), the genome exhibits 111,828 hemizygous non-PAR \code{chrX} variant calls and 3,466 \code{chrY} variant calls, confirming an unambiguous XY male karyotype.
+
+\subsection{Sparse BASIL/\texttt{snpnet} Catalog Structure}
+Tanigawa et al.\ (2022) \citep{tanigawa2022significant} evaluated 1,565 phenotypes in the UK Biobank White British cohort using batch screening iterative LASSO (BASIL, implemented in \code{snpnet} \citep{qian2020fast}), combining directly genotyped variants, imputed HLA allelotypes, and copy-number variants (CNVs).
+Exactly 813 models met the Bonferroni-adjusted hold-out test-set significance threshold ($p < 2.5 \times 10^{-5}$ in White British hold-out samples): 244 binary clinical/disease phenotypes (logistic regression) and 569 quantitative phenotypes (linear regression), spanning PGS Catalog publications \code{PGP000244} and the companion 35-biomarker study \code{PGP000128} \citep{sinnottarmstrong2021genetics}.
+We retrieved all 813 harmonized GRCh38 scoring files (\code{*\_hmPOS\_GRCh38.txt.gz}) alongside Supplementary Tables S1, S6 (multi-ancestry ROC-AUC and $R^2$ benchmarks), and S7 (SNP heritability $h^2_{\mathrm{obs}}$).
+
+Across all 813 models, there are 3,386,639 total variant-trait weight entries (median 1,123 variants per model; IQR 402--3,166; range 1--51,209), collapsing to 277,293 unique genomic SNP/indel loci.
+Crucially, auditing non-SNP features revealed \textbf{547 imputed HLA allelotype entries} (appearing in 295 models, e.g., \code{HLA-B*27:05} and \code{HLA-DQA1*05:01}) and \textbf{18 CNV entries} (appearing in 13 models), encoded via presence/absence tokens (\code{is\_haplotype == True} or \code{P}/\code{N} alleles).
+Because HLA classical four-digit allelotypes and array-derived CNVs are not directly called in a standard SNV/indel VCF, tracking the exact absolute weight mass contributed by HLA/CNV terms per model is essential to prevent silent under-scoring (Section~\ref{sec:tiering}). Table~\ref{tab:catalog} summarizes the input genome and model catalog.
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Summary of Target 30$\times$ WGS Callset and Tanigawa et al.\ (2022) Significant Sparse PRS Catalog.}}
+\label{tab:catalog}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}l X r @{}}
+\toprule
+Component & Specification / Audit Metric & Observed Value \\
+\midrule
+Target WGS Callset & Illumina DRAGEN 4.0.3 (GRCh38 / \code{hg38}), 30$\times$ coverage & 5,082,648 total records \\
+Variant Filter QC & Records with \code{FILTER == PASS} & 5,066,075 (99.67\%) \\
+Biological Sex Audit & Non-PAR \code{chrX} hemizygous calls / \code{chrY} calls & 111,828 / 3,466 (XY Male) \\
+\midrule
+Significant PRS Models & UK Biobank White British test-set $p < 2.5 \times 10^{-5}$ (\code{PGP000244} + \code{PGP000128}) & 813 (244 binary, 569 quant.) \\
+Variant-Trait Entries & Total nonzero sparse weights across 813 models (median 1,123; IQR 402--3,166) & 3,386,639 entries \\
+Unique SNP/Indel Loci & Distinct (\code{chr37}, \code{pos37}, \code{EA}, \code{OA}, \code{rsID}) tuples & 277,293 loci \\
+Non-SNV Features & Imputed HLA allelotypes (295 models) / CNV features (13 models) & 547 HLA / 18 CNV entries \\
+Reference Panel & 1000 Genomes 30$\times$ WGS GRCh38 unrelated founders (sex-verified) & 2,582 founders (5 superpops) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================================
+% SECTION 3: LIFTOVER, HARMONIZATION & DOSAGE EXTRACTION
+% =========================================================================
+\section{GRCh37 \texorpdfstring{$\rightarrow$}{to} GRCh38 Liftover, Strand Harmonization, and Dosage Extraction}
+
+\subsection{Four-Tier Coordinate Liftover and Allele Harmonization Cascade}
+Because Tanigawa et al.\ (2022) trained all 813 models on UK Biobank GRCh37/\code{hg19} coordinates whereas both the target 30$\times$ WGS VCF and the 1000 Genomes Phase~3 high-coverage reference panel \citep{byrskabishop2022high} use GRCh38/\code{hg38}, relying solely on pre-annotated \code{rsID} or naive position matching introduces systematic errors at indels and assembly-inverted regions.
+We therefore constructed a dual-verified harmonization cascade (\code{step1\_prepare\_targets.py} and \code{step2\_match\_and\_extract\_manuel.py}) referencing both the official UCSC \code{hg19ToHg38.over.chain.gz} chain file \citep{hinrichs2006ucsc} (via \code{pyliftover}) and PGS Catalog Ensembl-harmonized coordinates (\code{hm\_chr}, \code{hm\_pos}), validated against the 1000 Genomes GRCh38 \code{REF}/\code{ALT} catalog:
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Tier 1 — UCSC Chain Exact Match \& Negative-Strand Inversion Rescue:} Every GRCh37 locus $(c_{37}, p_{37})$ is converted via \code{hg19ToHg38.over.chain.gz} (converting 1-based VCF coordinates to 0-based chain intervals and back), yielding $(c_{38}, p_{38}, s)$ with chain orientation $s \in \{+, -\}$. Whenever $s = -$, both effect and other alleles are reverse-complemented: $(\mathrm{EA}_{38}, \mathrm{OA}_{38}) = (\operatorname{rc}(\mathrm{EA}_{37}), \operatorname{rc}(\mathrm{OA}_{37}))$. This explicitly rescues \textbf{249 variants residing in GRCh37$\leftrightarrow$GRCh38 inverted genomic segments}, including the landmark prostate-cancer promoter variant \textit{MSMB} \code{rs10993994} (\code{chr10:46,046,326} on GRCh38, reverse-complemented from GRCh37 \code{C/T} to GRCh38 \code{G/A}).
+  \item \textbf{Tier 2 — Ensembl PGS Catalog \code{hm\_pos} and Indel Anchor Alignment:} Variants unmatched in Tier~1 (predominantly left-aligned VCF indels whose 1-bp anchor shifts by $\pm 1\text{ bp}$ relative to array probe positions) are checked at \code{hm\_pos} and $\code{hm\_pos} \pm 1\text{ bp}$ using exact canonical indel trimming (\code{norm\_pair}: trimming shared right suffixes and left prefixes down to 1~bp, plus insertion/deletion sequence equivalence).
+  \item \textbf{Tier 3 — Non-Palindromic Strand-Flip Verification:} Remaining unambiguous non-palindromic alleles ($\{\mathrm{EA}, \mathrm{OA}\} \notin \{\{\mathrm{A},\mathrm{T}\}, \{\mathrm{C},\mathrm{G}\}\}$) are tested for complementary strand alignment against 1000G GRCh38 alleles at the lifted coordinate. Ambiguous palindromic A/T or C/G SNPs are \emph{never} blindly flipped.
+  \item \textbf{Tier 4 — Positional \code{rsID} Window Fallback:} Any residual variant is matched by \code{rsID} / \code{hm\_rsID} strictly within $\pm 10\text{ bp}$ of the lifted GRCh38 coordinate with allele verification.
+\end{enumerate}
+
+In total, \textbf{275,964 of 277,293 unique SNP/indel variants (99.52\%)} harmonized unambiguously to 275,963 unique canonical 1000 Genomes GRCh38 variant records (\code{V000001}--\code{V275963}), leaving only 1,329 ultra-rare or array-specific unmapped sites (0.48\%).
+
+\subsection{Reference-Coded Dosage Extraction and Hemizygous Sex-Chromosome Scaling}
+A critical bioinformatics hazard in single-sample WGS scoring is that a standard variant-only VCF omits homozygous-reference sites (\code{0/0}).
+When a PGS model's \emph{effect allele} coincides with the GRCh38 \code{REF} allele—which occurs at roughly half of all polygenic loci—treating an absent VCF position as missing or zero dosage ($g = 0$) instead of homozygous reference ($g = 2$) corrupts raw polygenic scores dramatically.
+We extracted all target sites using indexed \code{bcftools view -R} over the exact 275,963 harmonized GRCh38 coordinates and applied strict site-level rules:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Absent from 30$\times$ WGS VCF:} Coded as homozygous reference (\code{0/0} on diploid autosomes and \code{PAR1}/\code{PAR2}; haploid \code{0} on non-PAR \code{chrX}, \code{chrY}, and \code{chrMT}), yielding reference allele dosage $g_{\mathrm{REF}} = 2$ (diploid) and alternate dosage $g_{\mathrm{ALT}} = 0$.
+  \item \textbf{Present with \code{FILTER == PASS}:} Mapped directly by exact sequence or canonical indel normalization (\code{norm\_pair}) onto the harmonized 1000G \code{REF}/\code{ALT} allele index.
+  \item \textbf{Non-\code{PASS} or Allele-Mismatch Records:} Masked strictly as missing (\code{./.} or \code{.}) so low-depth or overlapping complex calls never introduce dosage noise. Only \textbf{94 sites out of 275,963} were masked, yielding a \textbf{99.97\% call rate} in Manuel Rivas's WGS genome.
+  \item \textbf{Non-PAR \code{chrX} Male Dosage Scaling:} Following \code{PLINK~2.0 --score} convention (and matching dosage compensation on the X chromosome), male hemizygous non-PAR \code{chrX} alleles are scored on the $\{0, 2\}$ scale. To audit for any residual sex-chromosome scaling bias, we measured the standardized male-minus-female mean score difference across 1000 Genomes EUR founders ($n=525$) for all 811 traits, observing a median $|\Delta Z_{\mathrm{sex}}| = 0.073$, confirming unbiased sex-chromosome scaling.
+\end{itemize}
+
+For every trait $j \in \{1,\dots,813\}$, the raw additive polygenic score is computed identically for both the target genome and all 2,582 reference founders via \code{plink2 --score ... no-mean-imputation cols=+scoresums}:
+\begin{equation}
+  S_j = \sum_{i \in \mathcal{V}_j^{\mathrm{scored}}} g_i\,\beta_{i,j},
+  \label{eq:raw_prs}
+\end{equation}
+where $g_i \in \{0,1,2\}$ is the dosage of the GRCh38-harmonized effect allele and $\beta_{i,j}$ is the Tanigawa et al.\ sparse LASSO effect weight. Because all 275,963 harmonized sites carry consistent effect-allele orientation without per-site missingness imputation, both the target genome and reference founders are evaluated over the exact same scored variant set $\mathcal{V}_j^{\mathrm{scored}}$, quantified by the \textbf{scored absolute weight fraction}:
+\begin{equation}
+  w_{\mathrm{cov},j} = \frac{\sum_{i \in \mathcal{V}_j^{\mathrm{scored}}} |\beta_{i,j}|}{\sum_{i \in \mathcal{V}_j^{\mathrm{all}}} |\beta_{i,j}|},
+  \label{eq:wcov}
+\end{equation}
+where $\mathcal{V}_j^{\mathrm{all}}$ includes SNPs, indels, HLA allelotypes, CNVs, and unmapped sites. Across all 813 models, median $w_{\mathrm{cov},j}$ is \textbf{97.93\%} (mean 95.43\%), with 772 models achieving $w_{\mathrm{cov},j} \ge 85\%$ and 694 achieving $\ge 95\%$ (Table~\ref{tab:liftover} and Figure~\ref{fig:calib}B).
+
+\begin{table}[H]
+\centering
+\caption{\textbf{GRCh37 $\rightarrow$ GRCh38 Liftover Harmonization and Target WGS Genotype Extraction Audit.}}
+\label{tab:liftover}
+\small
+\begin{tabularx}{\textwidth}{@{} l r r X @{}}
+\toprule
+\textbf{Audit Category / Stage} & \textbf{Count} & \textbf{Share} & \textbf{Technical Notes} \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{\sffamily\color{SlateMid}Part A: Four-Tier Liftover Harmonization (277,293 Unique Lifted SNP/Indel Variants)}} \\
+Tier 1a: UCSC \code{hg19ToHg38} exact (+) strand & 274,712 & 99.07\% & Direct GRCh38 pos + allele match in 1000G \\
+Tier 1b: UCSC ($-$) strand inversions rescued & 249 & 0.09\% & Reverse-complemented (incl.\ \textit{MSMB} \code{rs10993994}) \\
+Tier 2: Ensembl \code{hm\_pos} / indel ($\pm 1\text{ bp}$) rescues & 968 & 0.35\% & 954 exact + 13 $\pm 1\text{ bp}$ + 1 indel-seq norm \\
+Tier 3: Non-palindromic strand flips & 35 & 0.01\% & Ambiguous A/T and C/G SNPs excluded from flips \\
+\textbf{Total Matched to 1000G GRCh38} & \textbf{275,964} & \textbf{99.52\%} & Maps to 275,963 unique canonical 1000G loci \\
+Unmatched in 1000G GRCh38 & 1,329 & 0.48\% & Ultra-rare / array-specific / multiallelic edge sites \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{\sffamily\color{SlateMid}Part B: Target 30$\times$ WGS Genotype Resolution Across 275,963 Canonical Loci}} \\
+Diploid homozygous reference (\code{0/0}) & 126,535 & 45.85\% & Absent from VCF $\rightarrow$ \code{REF} dosage $g_{\mathrm{REF}}=2$ \\
+Diploid heterozygous (\code{0/1}, \code{1/2}) & 90,694 & 32.86\% & Direct \code{PASS} VCF call (incl.\ indel normalization) \\
+Diploid homozygous alternate (\code{1/1}) & 49,940 & 18.10\% & Direct \code{PASS} VCF call \\
+Haploid non-PAR \code{X}/\code{Y}/\code{MT} (\code{0} / \code{1}) & 8,700 & 3.15\% & 5,943 \code{REF} + 2,757 \code{ALT}; non-PAR \code{chrX} scaled $0/2$ \\
+Masked missing (\code{./.} or \code{.}) & 94 & 0.03\% & Non-\code{PASS} or overlapping allele mismatch (\textbf{99.97\% called}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================================
+% SECTION 4: ANCESTRY INFERENCE & Z_NORM2 NORMALIZATION
+% =========================================================================
+\section{Genetic Ancestry Inference and Continuous PC1--10 Normalization (\texorpdfstring{$\znormtwo$}{Z\_norm2})}
+
+\subsection{1000 Genomes GRCh38 PCA Projection and Admixture Estimation}
+Because allele-frequency differences across continental populations induce large baseline shifts in raw polygenic scores \citep{martin2019clinical,lambert2024enhancing}, we first inferred Manuel Rivas's continuous position in global genetic ancestry space (\code{step3\_ancestry\_pca.py}) against the 1000 Genomes Project 30$\times$ GRCh38 unrelated founder cohort (2,583 total founders for PCA; 2,582 with verified binary sex annotation for PRS normalization: 680~AFR, 525~EUR, 512~EAS, 512~SAS, 353~AMR comprising 104~PUR, 97~CLM, 87~PEL, and 65~MXL).
+
+From the harmonized variant set, we selected clean autosomal biallelic non-palindromic SNPs excluding known long-range high-LD inversion and MHC regions (\code{chr6:25-35~Mb}, \code{chr8:7-13~Mb}, \code{chr17:40-46~Mb}), applied minor allele frequency ($\mathrm{MAF} \ge 0.05$), call-rate ($\mathrm{geno} \le 0.01$, and $0\%$ missingness in the target genome), and linkage-disequilibrium pruning (\code{--indep-pairwise 500 50 0.2}), retaining \textbf{104,325 independent autosomal SNPs}.
+Top 20 principal components and SNP allele loadings were computed in 1000G founders via \code{plink2 --freq --pca 20 allele-wts}.
+To eliminate PCA shrinkage bias between reference and projected samples, \emph{both} the 1000G founders and the target genome were projected using the exact same \code{--score ... allele-wts variance-standardize} command (achieving Pearson $r > 0.999999$ with native eigenvectors across PC1--PC10), followed by affine rescaling to native eigenvector units.
+
+Three independent ancestry diagnostics converge completely (Figure~\ref{fig:ancestry}A and Table~\ref{tab:calibration}):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Random Forest Superpopulation Classification:} A 500-tree Random Forest trained on PC1--PC10 (mirroring \code{pgsc\_calc} \citep{lambert2024enhancing}) assigns $p(\mathrm{AMR}) = \mathbf{1.0000}$ ($p=0.000$ for EUR, AFR, EAS, SAS).
+  \item \textbf{Nearest-Neighbor Geography:} All 25 of the 25 closest 1000G founders in PC1--PC10 Euclidean space are Admixed American: \textbf{14 Mexican-ancestry (MXL)} and \textbf{11 Colombian-ancestry (CLM)}, with closest subpopulation centroids MXL ($d=0.01565$) and CLM ($d=0.01930$).
+  \item \textbf{Constrained Simplex Admixture Estimation:} Forming the $6\times 5$ PC1--PC6 continental centroid matrix $\mathbf{A}$ with columns $\mathbf{c}_{\mathrm{EUR}}$, $\mathbf{c}_{\mathrm{NAT}}$, $\mathbf{c}_{\mathrm{AFR}}$, $\mathbf{c}_{\mathrm{EAS}}$, and $\mathbf{c}_{\mathrm{SAS}}$ (where $\mathbf{c}_{\mathrm{NAT}}$ is estimated from the 15 most Indigenous-shifted PEL individuals along the EUR--PEL vector) and solving the non-negative simplex problem
+  \begin{equation}
+    \hat{\mathbf{w}} = \arg\min_{\mathbf{w} \ge \mathbf{0}} \left\| \mathbf{A}\mathbf{w} - \mathbf{p}_{1:6} \right\|_2^2 + \lambda^2 \left(\mathbf{1}^\top \mathbf{w} - 1\right)^2 \quad (\lambda = 10)
+    \label{eq:simplex}
+  \end{equation}
+  yields \textbf{48.9\% European (EUR)}, \textbf{33.8\% Indigenous American (PEL-proxy)} plus \textbf{6.2\% shared ancient Beringian East Asian (EAS)} ($\approx$38--40\% total Indigenous American ancestry), \textbf{10.8\% African (AFR)}, and \textbf{0.4\% South Asian (SAS)}—characteristic of Central American tri-hybrid admixture.
+\end{itemize}
+
+\subsection{Two-Stage Heteroskedastic PC Regression (\texorpdfstring{$\znormtwo$}{Z\_norm2})}
+Discrete superpopulation standardization (grouping all 353 AMR founders together) fails to account for the wide admixture cline spanning MXL, CLM, PEL, and PUR.
+Following the continuous ancestry normalization methodology formalized in \code{pgsc\_calc} \citep{lambert2024enhancing}, we fit a two-stage ordinary least squares (OLS) mean-and-variance adjustment model across all $N = 2{,}582$ sex-verified 1000G founders for each scorable trait $j$ (\code{step4\_score\_and\_normalize.py}).
+Let $\mathbf{x}_n = [1, p_{n,1}, \dots, p_{n,10}]^\top \in \mathbb{R}^{11}$ denote the intercept-augmented top-10 PC vector for founder $n$ and $\mathbf{x}_{\star}$ the corresponding vector for Manuel Rivas.
+
+\textbf{Stage 1 (Ancestry-Conditional Mean):}
+We regress raw scores $S_{n,j}$ on $\mathbf{x}_n$ to estimate $\hat{\boldsymbol{\beta}}_j = (\mathbf{X}^\top \mathbf{X})^{-1}\mathbf{X}^\top \mathbf{S}_j$, yielding ancestry-expected mean $\hat{\mu}_j(\mathbf{x}) = \mathbf{x}^\top \hat{\boldsymbol{\beta}}_j$, residuals $e_{n,j} = S_{n,j} - \hat{\mu}_j(\mathbf{x}_n)$, and pooled residual standard deviation $s_{\mathrm{pool},j} = \sqrt{\frac{1}{N-11}\sum_{n=1}^N e_{n,j}^2}$. This defines the homoskedastic comparator $\znormone = (S_{\star,j} - \hat{\mu}_j(\mathbf{x}_\star))/s_{\mathrm{pool},j}$.
+
+\textbf{Stage 2 (Ancestry-Conditional Variance):}
+Because heterozygosity and allele-frequency variance differ across ancestries, squared residuals $e_{n,j}^2$ are regressed on $\mathbf{x}_n$ to estimate $\hat{\boldsymbol{\gamma}}_j = (\mathbf{X}^\top \mathbf{X})^{-1}\mathbf{X}^\top \mathbf{e}_j^{\circ 2}$. To prevent numerical instability or negative predicted variance on sparse oligogenic traits, the predicted local variance is clipped symmetrically within $[0.25\,s_{\mathrm{pool},j}^2,\; 4.0\,s_{\mathrm{pool},j}^2]$:
+\begin{equation}
+  \hat{\sigma}_j(\mathbf{x}_\star) = \sqrt{\operatorname{clip}\!\left(\mathbf{x}_\star^\top \hat{\boldsymbol{\gamma}}_j,\; 0.25\,s_{\mathrm{pool},j}^2,\; 4.0\,s_{\mathrm{pool},j}^2\right)},
+  \qquad
+  \znormtwo{}_{,j} = \frac{S_{\star,j} - \hat{\mu}_j(\mathbf{x}_\star)}{\hat{\sigma}_j(\mathbf{x}_\star)},
+  \qquad
+  \mathrm{Pct}_j = 100\,\Phi\!\left(\znormtwo{}_{,j}\right).
+  \label{eq:znorm2}
+\end{equation}
+Two of the 813 models—\textit{Iritis} (\code{PGS000966}) and \textit{TTE iridocyclitis} (\code{PGS000941})—carry 100\% of their weight in uncalled \code{HLA-B*27:05} allelotypes and are flagged unscorable, leaving \textbf{811 scorable models}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_ancestry_pca.pdf}
+\caption{\textbf{Genetic ancestry projection and ancestry-induced score shifts.} \textbf{(A)} Projection of 2,582 1000 Genomes GRCh38 founders and Manuel Rivas across 104,325 LD-pruned autosomal SNPs; Manuel localizes squarely within the AMR cline (25/25 nearest founders: 14 MXL, 11 CLM). \textbf{(B)} Largest divergences between naive European referencing ($\zeur$, blue) and continuous PC1--10 normalization ($\znormtwo$, orange), dominated by pigmentation models where homozygous European haplotypes at \textit{HERC2} (\code{rs12913832 G/G}) and \textit{SLC45A2} (\code{rs16891982 G/G}) shift scores by 2.2--2.75~SD relative to genome-wide AMR background.}
+\label{fig:ancestry}
+\end{figure}
+
+\subsection{Calibration Audit and Local-Ancestry Pigmentation Case Study}
+As shown in Table~\ref{tab:calibration} and Figure~\ref{fig:calib}A, $\znormtwo$ across all 811 scored traits is well-centered and calibrated (mean $-0.023$, median $-0.056$, SD $1.08$, range $[-3.06, +3.20]$), exhibiting near-identity agreement with both empirical 1000G AMR standardization ($r = 0.9982$) and a non-parametric local 150-nearest-neighbor reference in PC1--PC10 space ($r = 0.9948$).
+By contrast, naive referencing against 1000G EUR drops correlation to $r = 0.9233$, with 13 assessable traits shifting by $|\zeur - \znormtwo| > 1.0\text{ SD}$.
+Strikingly, the largest shifts occur on hair-color and skin-tanning traits ($|\Delta Z| = 2.16\text{--}2.75\text{ SD}$; $R^2_{\mathrm{PC}} = 0.83\text{--}0.89$): Manuel Rivas carries homozygous European-derived light-pigmentation genotypes at \textit{HERC2/OCA2} (\code{rs12913832 G/G}) and \textit{SLC45A2} (\code{rs16891982 G/G}) despite $\approx 49\%$ genome-wide EUR ancestry.
+Relative to a genome-wide AMR background, those local European tracts produce extreme $\znormtwo$ departures ($+3.06\text{ SD}$ for blonde hair, $-3.06\text{ SD}$ for dark brown hair), whereas relative to EUR they lie near average ($+0.44$ and $-0.31\text{ SD}$)—a textbook demonstration of how local ancestry at oligogenic pigmentation loci interacts with global PC adjustment.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_calibration_coverage.pdf}
+\caption{\textbf{Normalization calibration concordance and GRCh38 variant weight coverage audit.} \textbf{(A)} Continuous PC1--10 adjusted $\znormtwo$ matches empirical 1000G AMR standardization across all 811 scorable models ($r = 0.9982$) with negligible global bias (mean $-0.023$, SD $1.08$). \textbf{(B)} Distribution of scored absolute PRS weight mass $w_{\mathrm{cov},j}$ across all 813 models on a log count scale: 772 models achieve $\ge 85\%$ coverage (median 97.9\%), while 23 HLA/CNV-dominated models fall below the 70\% Tier~4 assessability floor.}
+\label{fig:calib}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Ancestry Inference and Cross-Method Normalization Calibration Diagnostics (811 Scorable Traits).}}
+\label{tab:calibration}
+\small
+\begin{tabularx}{\textwidth}{@{} l r X @{}}
+\toprule
+\textbf{Diagnostic Metric} & \textbf{Value} & \textbf{Interpretation} \\
+\midrule
+1000G PCA Marker Panel & 104,325 SNPs & Autosomal non-palindromic, MAF $\ge 0.05$, LD-pruned ($r^2<0.2$) \\
+Superpopulation Assignment & AMR ($p=1.000$) & 500-tree Random Forest on PC1--10; 25/25 NN are 14 MXL + 11 CLM \\
+Simplex Admixture (PC1--6) & 48.9\% / 33.8\% / 10.8\% / 6.2\% & EUR / Indig.\ PEL-proxy / AFR / shared Beringian EAS (0.4\% SAS) \\
+Global $\znormtwo$ Distribution & Mean $-0.023$, SD $1.08$ & Well-calibrated near $\mathcal{N}(0,1)$ across 811 traits (range $-3.06$ to $+3.20$) \\
+$r(\znormtwo, \zamr)$ & \textbf{0.9982} & Near-identity concordance vs.\ empirical 1000G AMR ($n=353$) \\
+$r(\znormtwo, \zloc)$ & \textbf{0.9948} & Near-identity concordance vs.\ local 150-NN MXL/CLM founders \\
+$r(\znormtwo, \znormone)$ & \textbf{0.9973} & High stability between heteroskedastic and pooled-SD PC adjustment \\
+$r(\znormtwo, \zeur)$ & 0.9233 & Substantial divergence vs.\ naive EUR ($n=525$; 13 traits shift $>1.0$~SD) \\
+EUR Sex-Scaling QC & Median $|\Delta Z_{\mathrm{sex}}| = 0.073$ & Confirms unbiased non-PAR \code{chrX} $0/2$ male dosage scaling \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =========================================================================
+% SECTION 5: ASSESSABILITY TIERING & RELEVANCE RANKING
+% =========================================================================
+\section{Predictive Assessability Tiering, Relevance Ranking, and Effect Translation}
+\label{sec:tiering}
+
+\subsection{Unified Predictive Ability Score (\texorpdfstring{$P_j$}{Pj}) and Five-Tier Assessability Gate}
+Statistical significance in a 300,000-person biobank ($p < 2.5 \times 10^{-5}$) does not imply sufficient predictive power for meaningful individual-level interpretation.
+To prioritize traits with demonstrable ability to predict individual variation (\code{step5\_rank\_and\_export.py}), we first compute a unified \textbf{Predictive Ability Score} $P_j \in [0, 1]$ calibrated equivalently across binary ROC-AUC and quantitative $R^2$:
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Effective Variance Explained ($R^2_{\mathrm{eff},j}$):} For standard phenotypes, $R^2_{\mathrm{eff},j} = \max(0, \Delta R^2_j)$ (incremental genotype $R^2$ over covariates in UKB White British hold-out test set, S1 Table). Because the 35 \code{PGP000128} clinical biomarkers were trained directly on covariate-adjusted log-transformed residuals \citep{sinnottarmstrong2021genetics}, their true genetic variance explained is $R^2_{\mathrm{eff},j} = \max(\Delta R^2_j, R^2_{\mathrm{geno},j})$ (e.g., Lipoprotein(a) $R^2_{\mathrm{eff}} = 53.4\%$, ApoB $14.8\%$, LDL-C $10.9\%$, Urate $10.0\%$).
+  \item \textbf{Raw Discrimination Capacity ($P^{\mathrm{raw}}_j$):}
+  \begin{equation}
+    P^{\mathrm{raw}}_j =
+    \begin{cases}
+      0.68\,\operatorname{clip}\!\left(\dfrac{\mathrm{AUC}_{\mathrm{WB},j} - 0.50}{0.18},\, 0,\, 1\right) + 0.32\,\min\!\left(1,\, \sqrt{\dfrac{\Delta R^2_j}{0.06}}\right), & \text{binary (with } \mathrm{AUC}_{\mathrm{WB},j} > 0.5\text{)},\\[10pt]
+      \min\!\left(1,\, \dfrac{\sqrt{R^2_{\mathrm{eff},j}}}{0.40}\right), & \text{quantitative},
+    \end{cases}
+    \label{eq:raw_pred}
+  \end{equation}
+  scaling clinical benchmarks so that binary $\mathrm{AUC} = 0.68$ or quantitative $R^2 = 16\%$ ($r = 0.40$) saturates $P^{\mathrm{raw}}_j = 1.0$.
+  \item \textbf{Cross-Ancestry Replication \& Coverage Gating:} Let $K_{\mathrm{sig},j} \in \{0,1,2,3,4\}$ count the number of non-White-British UKB validation cohorts in Tanigawa S6 Table (non-British White, African, South Asian, East Asian) where the PRS replicates at $p < 0.01$. We define:
+  \begin{equation}
+    f_{\mathrm{xanc},j} = 0.94 + 0.03\,\min(4, K_{\mathrm{sig},j}),
+    \quad
+    f_{\mathrm{cov},j} =
+    \begin{cases}
+      w_{\mathrm{cov},j}, & w_{\mathrm{cov},j} \ge 0.85,\\
+      w_{\mathrm{cov},j}^2, & w_{\mathrm{cov},j} < 0.85,
+    \end{cases}
+    \quad
+    P_j = \min\!\left(1,\; P^{\mathrm{raw}}_j\, f_{\mathrm{xanc},j}\, f_{\mathrm{cov},j}\right).
+    \label{eq:pred_ability}
+  \end{equation}
+  Squaring $w_{\mathrm{cov},j}$ below 85\% penalizes partially covered HLA-driven models sharply.
+\end{itemize}
+
+Using UKB hold-out discrimination, GRCh38 weight coverage $w_{\mathrm{cov},j}$, and biological sex applicability, every one of the 813 models is assigned deterministically to one of five assessability tiers (Table~\ref{tab:tiers}).
+Notice that four female-expressed models (\textit{Breast cancer} \code{PGS001336}, \textit{Uterine fibroids} \code{PGS001032}, \textit{Cervical cancer} \code{PGS001299}, and \textit{Oestradiol $>212\text{ pmol/L}$} \code{PGS001182}) are isolated into \textbf{Sex-Specific (Heritable Liability)} so they are explicitly interpreted as inherited polygenic liability for female relatives/offspring rather than personal clinical risk in an XY male genome. (Notably, \code{PGS001299} also has $67.8\%$ coverage; excluding it leaves exactly 23 models in Tier~4.)
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Five-Tier Predictive Assessability Framework Across All 813 Tanigawa et al.\ Models.}}
+\label{tab:tiers}
+\small
+\begin{tabularx}{\textwidth}{@{} >{\bfseries}l r c X @{}}
+\toprule
+Assessability Tier & Count & Tier Bonus ($\tau_j$) & Exact Qualification Criteria \\
+\midrule
+Tier 1: High Predictive Utility & 226 & 1.00 & Binary $\mathrm{AUC}_{\mathrm{WB}} \ge 0.60$ (or $\Delta R^2 \ge 2.5\%$) or quant.\ $R^2_{\mathrm{eff}} \ge 4.0\%$, AND $w_{\mathrm{cov},j} \ge 85\%$ \\
+Tier 2: Moderate Utility & 230 & 0.87 & Binary $\mathrm{AUC}_{\mathrm{WB}} \ge 0.56$ (or $\Delta R^2 \ge 0.8\%$) or quant.\ $R^2_{\mathrm{eff}} \ge 1.5\%$ with $w_{\mathrm{cov},j} \ge 70\%$ (or high-power with $70\% \le w_{\mathrm{cov},j} < 85\%$) \\
+Tier 3: Exploratory & 330 & 0.62 & Significant in UKB ($p < 2.5 \times 10^{-5}$) and $w_{\mathrm{cov},j} \ge 70\%$, but modest individual-level discrimination \\
+Tier 4: Insufficient Coverage & 23 & --- & $w_{\mathrm{cov},j} < 70\%$ (or unscorable); $>30\%$ of PRS weight lies in uncalled HLA allelotypes/CNVs (e.g., Iritis \code{PGS000966}, 100\% HLA) \\
+Sex-Specific (Heritable Only) & 4 & --- & Female-expressed phenotype in verified XY male genome (Breast, Cervical, Uterine fibroids, Oestradiol) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Composite Relevance Score, Clinical Domain Weighting, and Deduplication}
+Among assessable models (Tiers~1--3), ranking solely by $P_j$ surfaces average (50th-percentile) traits or redundant neuroimaging measurements, whereas ranking solely by $|\znormtwo|$ surfaces noisy low-power questionnaires.
+We combine three orthogonal axes—\textbf{Predictive Ability} ($P_j$, weight 32\%), \textbf{Clinical Domain Importance} ($C_j \in [0.24, 1.00]$, weight 30\%), and \textbf{Personal Signal Salience} ($M_j \in [0.05, 1.00]$, weight 38\%)—through a smooth multiplicative gate that prevents any low-power, low-coverage, or non-clinical trait from rising to the top:
+\begin{align}
+  M_j &= 0.05 + 0.95\left(1 - \exp\!\left(-0.75\,|\znormtwo{}_{,j}|^{1.45}\right)\right), \label{eq:salience}\\
+  G_j &= \left(0.35 + 0.65\sqrt{P_j}\right)\left(0.35 + 0.65\,C_j\right)\left(0.45 + 0.55\,M_j\right), \label{eq:gate}\\
+  R_j &= \min\!\left(99.5,\; \frac{100}{0.86}\,\tau_j\, G_j^{0.55}\left(0.32\,P_j + 0.30\,C_j + 0.38\,M_j\right)\right). \label{eq:relscore}
+\end{align}
+The salience curve $M_j$ evaluates to $0.05$ at $Z=0$, $0.56$ at $|Z|=1.0$, $0.80$ at $|Z|=1.5$, and $0.93$ at $|Z|=2.0$, strongly distinguishing clinically notable tail departures ($|Z| \ge 0.842$, outer quintiles; $|Z| \ge 1.645$, outer 5\% tails) from median scores.
+Domain weights $C_j$ prioritize Oncology (1.00), Clinical Disease (1.00), Clinical Biomarkers (0.94), Cardiovascular \& Vitals (0.94), Bone Density \& Musculoskeletal (0.90), Respiratory (0.88), Hematology (0.82), Ophthalmology (0.80), Digestive and Mental Health/Cognition (0.78), and Health History (0.74) over Anthropometry (0.68), Pigmentation/Lifestyle (0.44--0.40), Psychosocial factors (0.35), and technical Brain MRI tracts (0.24), with targeted attenuation (0.58--0.72$\times$) for self-reported benign items (e.g., mouth ulcers, impedance, serology titers).
+Unassessable Tier~4 and Sex-Specific traits are capped at $R_j \le 35.0$.
+
+Because UK Biobank includes correlated sibling endpoints (e.g., six Heel BMD left/right/T-score measurements, or time-to-event vs.\ self-reported asthma, hypertension, and T2D), we group near-duplicate traits into \textbf{37 biological concept clusters} and select one canonical representative per cluster (preferring bilateral/overall endpoints, higher tier, and higher relevance score), yielding \textbf{384 canonical Tier~1--2 traits} for uncluttered executive synthesis while retaining all 813 models in the full explorer.
+
+\subsection{Multi-Ancestry Effect Size Translation and Variant Driver Attribution}
+To translate standardized polygenic scores into interpretable relative risk estimates while accounting for documented cross-ancestry portability decay when White British UKB models are applied to Admixed American genomes \citep{martin2019clinical,prive2022portability,tanigawa2022significant}:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Binary Relative Odds Estimation:} Under the standard binormal liability model, the standardized case-control separation per 1~SD of PRS in the UKB White British hold-out cohort is $d_j = \sqrt{2}\,\Phi^{-1}(\mathrm{AUC}_{\mathrm{WB},j})$. Applying a conservative \textbf{0.82$\times$ AMR log-odds portability attenuation factor} (reflecting $\approx 49\%$ EUR + $\approx 39\%$ Indigenous American + $\approx 11\%$ AFR admixture relative to UKB White British) yields the estimated personal relative odds versus the AMR population median:
+  \begin{equation}
+    \widehat{\mathrm{OR}}_{\mathrm{AMR},j} = \exp\!\left(0.82\, d_j\, \znormtwo{}_{,j}\right).
+    \label{eq:or_est}
+  \end{equation}
+  \item \textbf{Quantitative Standardized Shift:} For quantitative traits, the expected AMR-attenuated trait shift in population SD units is $\widehat{\Delta Y}_{\mathrm{std},j} = 0.85\,\sqrt{R^2_{\mathrm{eff},j}}\,\znormtwo{}_{,j}$. Each quantitative trait is further polarity-annotated so adverse low-tail signals (e.g., low Heel BMD, low eGFR) are visually separated from favorable low-tail signals (e.g., low ApoB, low LDL-C, low Lp(a)).
+  \item \textbf{Per-Variant Driver Attribution:} For every scored trait $j$, each individual variant's signed contribution to Manuel Rivas's deviation from the 1000G AMR population mean (in $\znormtwo$ SD units) is computed as
+  \begin{equation}
+    \Delta Z_{i,j} = \frac{\beta_{i,j}\left(g_i - 2\,\hat{p}_{i,\mathrm{AMR}}\right)}{\hat{\sigma}_j(\mathbf{x}_\star)},
+    \label{eq:driver}
+  \end{equation}
+  where $\hat{p}_{i,\mathrm{AMR}}$ is the harmonized effect-allele frequency across the 353 1000G AMR founders. Ranking variants by $|\Delta Z_{i,j}|$ surfaces the exact causal alleles (top 8 exported per trait in \code{variant\_drivers.json}) explaining each extreme polygenic score.
+\end{itemize}
+
+% =========================================================================
+% SECTION 6: CONVERGENT FINDINGS & LIMITATIONS
+% =========================================================================
+\section{Synthesis of Convergent Genomic Findings and Methodological Scope}
+
+Figure~\ref{fig:atlas} maps all 811 scorable models jointly by Unified Predictive Ability ($100\,P_j$) and personal departure ($\znormtwo$), revealing four coherent, multi-endpoint biological axes backed by specific high-impact variant genotypes (Table~\ref{tab:findings}):
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_atlas_quadrant.pdf}
+\caption{\textbf{Predictability vs.\ Personal Deviation Atlas across all 811 scorable models.} Points are colored by assessability tier; shaded tails mark the $\le 5$th ($Z \le -1.645$) and $\ge 95$th ($Z \ge +1.645$) percentiles. Highest-relevance findings occupy the upper-left and upper-right quadrants where strong UK Biobank predictive power coincides with pronounced personal polygenic departure.}
+\label{fig:atlas}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Representative Landmark Findings Across Four Convergent Biological Axes and Audit Exceptions.}}
+\label{tab:findings}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{} l c c c c r r >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Trait (PGS ID)} & \textbf{Tier} & \textbf{AUC / $R^2$} & \textbf{Cov} & \textbf{$\znormtwo$} & \textbf{Pct} & \textbf{Est.\ OR} & \textbf{Key Variant Drivers (GRCh38 Genotype)} \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{\sffamily\color{TealAccent}Axis 1: Cardioprotective Lipid \& APOE $\varepsilon$2/$\varepsilon$3 Protection (Strongest Protective Signal)}} \\
+Apolipoprotein B (\code{PGS000672}) & T1 & $R^2=14.8\%$ & 99.5\% & $-1.85$ & 3.2nd & --- & \textit{APOE} \code{rs7412} C/T ($\varepsilon$2/$\varepsilon$3), \textit{LDLR} \code{rs6511720} G/T, \textit{SORT1} G/T \\
+LDL cholesterol (\code{PGS000688}) & T1 & $R^2=10.9\%$ & 99.5\% & $-1.82$ & 3.4th & --- & Stacked protective \textit{APOE} $\varepsilon$2 + \textit{LDLR} + \textit{SORT1} \\
+Lipoprotein(a) (\code{PGS000689}) & T1 & $R^2=53.4\%$ & 99.8\% & $-1.53$ & 6.3rd & --- & Non-carrier at \textit{LPA} \code{rs10455872} A/A, \code{rs6919346} T/T \\
+Lipoprotein disorders (\code{PGS001318}) & T1 & AUC 0.617 & 98.7\% & $-1.75$ & 4.0th & 0.55$\times$ & Concordant clinical hyperlipidemia protection \\
+Chronic IHD (\code{PGS000962}) & T2 & AUC 0.592 & 98.3\% & $-1.49$ & 6.8th & 0.67$\times$ & Convergent coronary protection \\
+Alzheimer's disease (\code{PGS001348}) & T1 & AUC 0.723 & 94.6\% & $-0.68$ & 24.8th & 0.63$\times$ & \textit{APOE} $\varepsilon$2/$\varepsilon$3 (\code{rs429358} T/T, \code{rs7412} C/T) \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{\sffamily\color{OrangeAccent}Axis 2: Bone Mineral Density \& Fracture Watch (Primary Actionable Low-Tail Risk)}} \\
+Heel BMD overall (\code{PGS001402}) & T1 & $R^2=14.3\%$ & 99.2\% & $-1.69$ & 4.5th & --- & \textit{WNT16} \code{rs2908007} A/A, \textit{ESR1} \code{rs13213582} T/T \\
+Heel BMD left (\code{PGS001403}) & T1 & $R^2=11.7\%$ & 99.1\% & $-2.55$ & 0.5th & --- & Consistent across all 6 BMD models (0.2nd--4.5th pct) \\
+Fracture of radius (\code{PGS001258}) & T3 & AUC 0.556 & 96.8\% & $+1.96$ & 97.5th & 1.38$\times$ & Directionally concordant distal fracture liability \\
+Phosphate / Calcium (\code{PGS000692}/\code{676}) & T1 & $R^2=5.8/6.2\%$ & 99.5\% & $+1.68{/}{+}1.50$ & 95.4/93.3 & --- & Elevated mineral-turnover biomarker liability \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{\sffamily\color{SkyAccent}Axis 3: Cardiometabolic, Biliary \& Renal Watch (Elevated Monitoring Axis)}} \\
+Type 2 diabetes (\code{PGS001294}) & T1 & AUC 0.633 & 98.0\% & $+0.97$ & 83.5th & 1.47$\times$ & Homozygous \textit{TCF7L2} \code{rs7903146} T/T ($+1.12\sigma$ alone) \\
+HbA1c (\code{PGS000685}) & T1 & $R^2=6.9\%$ & 99.4\% & $+0.99$ & 83.8th & --- & Concordant glycemic shift driven by \textit{TCF7L2} T/T \\
+Essential hypertension (\code{PGS000957}) & T1 & AUC 0.608 & 99.0\% & $+1.22$ & 88.8th & 1.47$\times$ & Polygenic vascular pressure liability \\
+Cholelithiasis / gallstones (\code{PGS001174}) & T1 & AUC 0.616 & 96.3\% & $+1.10$ & 86.5th & 1.46$\times$ & Biliary cholesterol transport variants \\
+Urate / Gout (\code{PGS000700}/\code{1248}) & T1 & $10.0\%{/}0.669$ & 99.5\% & $+1.33{/}{+}0.78$ & 90.8/78.1 & 1.48$\times$ & \textit{SLC2A9} \code{rs16890979} C/C + \textit{GCKR} \code{rs1260326} T/T \\
+eGFR / Urea (\code{PGS000682}/\code{701}) & T1 & $R^2=7.5/4.0\%$ & 99.6\% & $-1.23{/}{+}3.20$ & 11.0/99.9 & --- & Low filtration / extreme urea clearance tail \\
+\midrule
+\multicolumn{8}{@{}l}{\textit{\sffamily\color{SlateMid}Axis 4: Low Type-2 Allergic/Autoimmune Profile, Cognition \& Audit Safeguards}} \\
+Asthma / Nasal polyp (\code{PGS001341}/\code{933}) & T1 & AUC 0.617/0.625 & 97.9/89.7 & $-1.62{/}{-}1.43$ & 5.2/7.6 & 0.57/0.59$\times$ & Coherent low Type-2 profile (Eosinophils 7.7th pct) \\
+T1D / Celiac (\code{PGS001296}/\code{1301}) & T1 & AUC 0.627/0.829 & 90.0/89.1 & $-1.73{/}{-}0.87$ & 4.2/19.2 & 0.52/0.38$\times$ & Low autoimmune risk (high SNP-tag coverage) \\
+Fluid intelligence (\code{PGS001232}) & T1 & $R^2=5.0\%$ & 99.2\% & $+2.04$ & 97.9th & --- & Polygenic cognitive outlier across common alleles \\
+Prostate cancer (\code{PGS001291}) & T1 & AUC 0.640 & 97.1\% & $+0.16$ & 56.2nd & 1.07$\times$ & Average overall; \textit{MSMB} \code{rs10993994} rescued via ($-$) flip \\
+Iritis (\code{PGS000966}) & T4 & AUC 0.786 & \textbf{0.0\%} & Unscorable & --- & --- & 100\% \code{HLA-B*27:05} weight; safely gated out of ranking \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{cautionbox}{Methodological Limitations and Appropriate Clinical Interpretation}
+\footnotesize
+\begin{enumerate}[leftmargin=1.3em,itemsep=1.5pt,topsep=1pt]
+  \item \textbf{HLA \& Structural Variant Blind Spot:} Standard SNV/indel WGS VCFs do not encode classical four-digit HLA allelotypes or array-called CNVs. Twenty-three models (Tier~4) with $<70\%$ SNP weight coverage—including Iritis (\code{PGS000966}, 0\% scored) and Ankylosing Spondylitis—require dedicated HLA imputation or assembly-based typing (e.g., \code{HLA-HD}, \code{T1K}) prior to interpretation.
+  \item \textbf{Cross-Ancestry Portability Attenuation:} Tanigawa et al.\ (2022) weights were trained in UK Biobank White British participants. While continuous $\znormtwo$ removes population mean and variance stratification ($r = 0.9982$ vs.\ 1000G AMR), linkage disequilibrium differences attenuate per-SD effect sizes in admixed genomes \citep{martin2019clinical,prive2022portability}. Our $0.82\times$ log-OR and $0.85\times$ quantitative slope adjustments reflect conservative genome-wide averages; locus-specific local ancestry (as observed at \textit{HERC2}/\textit{SLC45A2}) can shift individual trait portability above or below that average.
+  \item \textbf{Additive Polygenic vs.\ Monogenic and Environmental Risk:} Polygenic scores summarize common additive genetic susceptibility and do not substitute for clinical monogenic pathogenic variant screening (e.g., ACMG/ClinVar rare penetrant variants in \textit{LDLR}, \textit{PCSK9}, \textit{BRCA2}, or \textit{HNF1A}), absolute age-adjusted risk calculators, laboratory assays (e.g., fasting ApoB, Lp(a), HbA1c, DEXA BMD), or clinical consultation.
+\end{enumerate}
+\end{cautionbox}
+
+% =========================================================================
+% BIBLIOGRAPHY
+% =========================================================================
+\clearpage
+\bibliographystyle{unsrtnat}
+\small
+\bibliography{references}
+
+\end{document}
